@@ -1,0 +1,27 @@
+import { chromium } from 'playwright-core'
+const browser = await chromium.launch({ executablePath: 'C:/Program Files/Google/Chrome/Application/chrome.exe', headless: true, args: ['--no-sandbox','--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader'] })
+const page = await browser.newPage({ viewport: { width: 1440, height: 900 } })
+const errors = []
+page.on('pageerror', e => errors.push(e.stack || e.message))
+page.on('console', m => { if (m.type() === 'error') errors.push(m.text()) })
+await page.goto('http://127.0.0.1:4179/', { waitUntil: 'networkidle' })
+await page.click('[data-route="exam"]')
+await page.waitForTimeout(300)
+await page.click('[data-action="start-exam"][data-id="exam-10kyu"]')
+await page.waitForSelector('.dojo-canvas')
+await page.waitForTimeout(800)
+console.log('exam sidebar', await page.locator('.slot').count(), 'slots')
+const box = await page.locator('.dojo-canvas').boundingBox()
+await page.mouse.move(box.x + box.width * .25, box.y + box.height * .28)
+await page.mouse.down()
+for (let i=1;i<=20;i++) {
+  await page.mouse.move(box.x + box.width*(.25+.55*i/20), box.y + box.height*(.28+.38*i/20))
+  await page.waitForTimeout(25)
+}
+await page.mouse.up()
+await page.waitForTimeout(2500)
+console.log('result card', await page.locator('.result-card').count())
+console.log('slots after', await page.locator('.slot.pass, .slot.fail').count())
+console.log('errors', errors.length ? errors.join('\n') : 'none')
+await browser.close()
+process.exit(errors.length ? 1 : 0)
